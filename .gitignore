@@ -1,0 +1,6 @@
+data/
+processed/
+.venv/
+*.csv
+__pycache__/
+.DS_Store
