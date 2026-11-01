@@ -58,17 +58,18 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Download the data (~40k small files, resumable)
-python download_dataset.py --out_dir data
+# 2. Obtain the data
+#    Download training sets A and B from the PhysioNet page linked above
+#    and place them under data/ (see the expected layout below).
 
 # 3. Merge all patients and create a patient-level train/test split
-python load_and_split.py --data_dir data
-
-# 4. Build features
-python features.py --in processed/all.parquet --out_dir processed
+python load_and_split.py
 ```
 
-Expected layout after download:
+Steps 2 and 4 of the planned pipeline (an automated `download_dataset.py` and a
+feature-engineering `features.py`) are not implemented yet; see Status below.
+
+Expected layout of the data directory:
 
 ```
 data/
@@ -80,12 +81,18 @@ data/
 
 ```
 .
-├── download_dataset.py   # downloads training sets A and B from PhysioNet
 ├── load_and_split.py     # merges all .psv files, patient-level stratified split → processed/*.parquet
-├── features.py           # causal, per-patient feature engineering
 ├── requirements.txt
+├── README.md
 ├── data/                 # raw data (git-ignored)
 └── processed/            # parquet outputs (git-ignored)
+```
+
+Planned, not yet in the repository:
+
+```
+├── download_dataset.py   # will download training sets A and B from PhysioNet
+└── features.py           # will build causal, per-patient features
 ```
 
 ## Methodology
@@ -97,7 +104,7 @@ data/
 - **Preprocessing fit on training data only.** Imputation and scaling statistics never see the test set.
 - **No accuracy.** With 1.8% positive rows, a model that always predicts "no sepsis" is 98.2% accurate and useless. We report AUROC, AUPRC, recall/precision and false alarms per patient-day.
 
-### Features (`features.py`)
+### Planned features (`features.py`)
 
 | Group | Description |
 |---|---|
@@ -132,7 +139,7 @@ Train on hospital A, test on hospital B (and the reverse), and compare with the 
 
 - [x] Dataset downloaded and verified
 - [x] Loading and patient-level split
-- [x] Causal feature engineering (with tests)
+- [ ] Causal feature engineering
 - [ ] Exploratory data analysis
 - [ ] Baselines and model comparison
 - [ ] Patient-vs-doctor experiment
