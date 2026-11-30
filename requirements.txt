@@ -3,5 +3,6 @@ numpy
 scikit-learn
 pyarrow
 tqdm
+boto3
 matplotlib
 seaborn

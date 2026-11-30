@@ -1,7 +1,17 @@
+#!/usr/bin/env python3
+
 """Load the PhysioNet/CinC 2019 sepsis dataset, merge all patients into one
 DataFrame, do a patient-level train/test split, print summaries, and save parquet.
 
-Run: python load_and_split.py
+Run: `python3 load_and_split.py` or `python load_and_split.py`
+
+OR (linux and macOS only):
+
+sh```
+chmod +x load_and_split.py
+./load_and_split.py
+```
+
 """
 
 import glob
@@ -10,13 +20,11 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
+from download_dataset import download
 from sklearn.model_selection import train_test_split
 from tqdm import tqdm
 
-DATA_DIRS = {
-    "A": os.path.join("data", "training_setA"),
-    "B": os.path.join("data", "training_setB"),
-}
+SET_NAMES = {"A": "training_setA", "B": "training_setB"}
 OUT_DIR = "processed"
 RANDOM_STATE = 42
 TEST_SIZE = 0.20
@@ -25,8 +33,9 @@ TEST_SIZE = 0.20
 def _list_files():
     """Return list of (filepath, hospital) tuples for every .psv file."""
     files = []
-    for hospital, d in DATA_DIRS.items():
-        for fp in sorted(glob.glob(os.path.join(d, "*.psv"))):
+    for hospital, set_name in SET_NAMES.items():
+        pattern = os.path.join("data", "**", set_name, "*.psv")
+        for fp in sorted(glob.glob(pattern, recursive=True)):
             files.append((fp, hospital))
     return files
 
@@ -48,8 +57,15 @@ def load_one(args):
 
 
 def main():
+    # downloads the dataset if not already present
     files = _list_files()
-    print(f"Found {len(files)} .psv files across {len(DATA_DIRS)} hospitals.")
+    if not files:
+        download()
+        files = _list_files()
+    if not files:
+        raise SystemExit("No .psv files found under data/")
+
+    print(f"Found {len(files)} .psv files across {len(SET_NAMES)} hospitals.")
 
     # Read all files in parallel with a progress bar.
     frames = []

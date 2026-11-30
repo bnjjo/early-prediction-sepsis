@@ -58,32 +58,33 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Obtain the data
-#    Download training sets A and B from the PhysioNet page linked above
-#    and place them under data/ (see the expected layout below).
-
-# 3. Merge all patients and create a patient-level train/test split
+# 2. Merge all patients and create a patient-level train/test split.
+#    If the raw data is missing, this first downloads it automatically
+#    from PhysioNet's public S3 bucket (via download_dataset.py).
 python load_and_split.py
 
-# 4. Explore the training data
+# 3. Explore the training data
 jupyter lab 01_eda.ipynb
 ```
 
-Steps 2 and 4 of the planned pipeline (an automated `download_dataset.py` and a
-feature-engineering `features.py`) are not implemented yet; see Status below.
+The remaining step of the planned pipeline, a feature-engineering `features.py`,
+is not implemented yet; see Status below.
 
-Expected layout of the data directory:
+Expected layout of the data directory (created automatically by the download):
 
 ```
 data/
-├── training_setA/   p000001.psv … (20,336 files)
-└── training_setB/   p100001.psv … (20,000 files)
+└── challenge-2019/
+    └── training/
+        ├── training_setA/   p000001.psv … (20,336 files)
+        └── training_setB/   p100001.psv … (20,000 files)
 ```
 
 ## Repository structure
 
 ```
 .
+├── download_dataset.py   # downloads the raw .psv files from PhysioNet's public S3 bucket
 ├── load_and_split.py     # merges all .psv files, patient-level stratified split → processed/*.parquet
 ├── 01_eda.ipynb          # exploratory data analysis on the training split
 ├── requirements.txt
@@ -95,7 +96,6 @@ data/
 Planned, not yet in the repository:
 
 ```
-├── download_dataset.py   # will download training sets A and B from PhysioNet
 └── features.py           # will build causal, per-patient features
 ```
 
