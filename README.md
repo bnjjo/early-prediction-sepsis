@@ -3,7 +3,7 @@
 **Early prediction of sepsis from hourly ICU data**
 Introduction to Machine Learning · International University of Sarajevo · Fall 2026
 
-Kayra Yılmaz · Semiha Şeker · Fatma Şevval Akgül · Benjamin Sukalo
+Kayra Yılmaz · Semiha Şeker · Fatma Şevval Akgül · Benjamin Šukalo
 
 ---
 
@@ -58,17 +58,18 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Merge all patients and create a patient-level train/test split.
+# 2. Merge all patients, create a patient-level train/test split, print a
+#    summary and missingness report, and save processed/*.parquet.
 #    If the raw data is missing, this first downloads it automatically
-#    from PhysioNet's public S3 bucket (via download_dataset.py).
-python load_and_split.py
+#    from PhysioNet's public S3 bucket.
+python main.py
 
 # 3. Explore the training data
 jupyter lab 01_eda.ipynb
 ```
 
-The remaining step of the planned pipeline, a feature-engineering `features.py`,
-is not implemented yet; see Status below.
+The remaining step of the planned pipeline, a feature-engineering module
+(`physionet_sepsis/features.py`), is not implemented yet; see Status below.
 
 Expected layout of the data directory (created automatically by the download):
 
@@ -84,25 +85,33 @@ data/
 
 ```
 .
-├── download_dataset.py   # downloads the raw .psv files from PhysioNet's public S3 bucket
-├── load_and_split.py     # merges all .psv files, patient-level stratified split → processed/*.parquet
-├── 01_eda.ipynb          # exploratory data analysis on the training split
+├── main.py                  # entry point: load → split → report → save
+├── physionet_sepsis/
+│   ├── __init__.py          # re-exports the public functions
+│   ├── load.py              # downloads and merges the .psv files; saves processed/*.parquet
+│   ├── preprocess.py        # patient-level stratified train/test split
+│   └── report.py            # summary and missingness reporting
+├── 01_eda.ipynb             # exploratory data analysis on the training split
 ├── requirements.txt
 ├── README.md
-├── data/                 # raw data (git-ignored)
-└── processed/            # parquet outputs (git-ignored)
+├── data/                    # raw data (git-ignored)
+└── processed/               # parquet outputs (git-ignored)
 ```
 
 Planned, not yet in the repository:
 
 ```
-└── features.py           # will build causal, per-patient features
+physionet_sepsis/
+└── features.py              # will build causal, per-patient features
 ```
+
+Run everything from the project root: `main.py` and the notebook both import the
+`physionet_sepsis` package and use `data/` and `processed/` as relative paths.
 
 ## Exploratory data analysis
 
-`01_eda.ipynb` explores the **training split only** (never the test set) and reuses the
-paths and constants from `load_and_split.py` so it stays in step with the pipeline. It walks
+`01_eda.ipynb` explores the **training split only** (never the test set) and imports the
+paths and constants from the `physionet_sepsis` package so it stays in step with the pipeline. It walks
 through, section by section, the facts that shape every modelling decision later:
 
 - **Hierarchy.** Rows are patient-hours nested inside patients; ICU stay length is right-skewed (median ≈ 39 h), so patients contribute very different numbers of rows.
@@ -122,7 +131,7 @@ Running it needs `matplotlib` and `seaborn` (already in `requirements.txt`).
 - **Preprocessing fit on training data only.** Imputation and scaling statistics never see the test set.
 - **No accuracy.** With 1.8% positive rows, a model that always predicts "no sepsis" is 98.2% accurate and useless. We report AUROC, AUPRC, recall/precision and false alarms per patient-day.
 
-### Planned features (`features.py`)
+### Planned features (`physionet_sepsis/features.py`)
 
 | Group | Description |
 |---|---|
