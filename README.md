@@ -64,6 +64,9 @@ pip install -r requirements.txt
 
 # 3. Merge all patients and create a patient-level train/test split
 python load_and_split.py
+
+# 4. Explore the training data
+jupyter lab 01_eda.ipynb
 ```
 
 Steps 2 and 4 of the planned pipeline (an automated `download_dataset.py` and a
@@ -82,6 +85,7 @@ data/
 ```
 .
 ├── load_and_split.py     # merges all .psv files, patient-level stratified split → processed/*.parquet
+├── 01_eda.ipynb          # exploratory data analysis on the training split
 ├── requirements.txt
 ├── README.md
 ├── data/                 # raw data (git-ignored)
@@ -94,6 +98,20 @@ Planned, not yet in the repository:
 ├── download_dataset.py   # will download training sets A and B from PhysioNet
 └── features.py           # will build causal, per-patient features
 ```
+
+## Exploratory data analysis
+
+`01_eda.ipynb` explores the **training split only** (never the test set) and reuses the
+paths and constants from `load_and_split.py` so it stays in step with the pipeline. It walks
+through, section by section, the facts that shape every modelling decision later:
+
+- **Hierarchy.** Rows are patient-hours nested inside patients; ICU stay length is right-skewed (median ≈ 39 h), so patients contribute very different numbers of rows.
+- **Severe class imbalance.** ~7.3% of patients ever become septic, and only ~1.8% of patient-hours are positive — which is why accuracy is meaningless and we report AUROC/AUPRC instead.
+- **Missingness is informative.** Many labs are >90% missing, and they are ordered *more often* for septic patients — the exact shortcut that could make a model learn clinician behavior rather than physiology.
+- **Signal is early but subtle.** Vitals drift in the hours before onset (visible when aligning every septic patient on t=0), yet the septic/non-septic distributions overlap heavily.
+- **Hospital shift is real.** Hospitals A and B differ in prevalence and in basic distributions, so the honest test of generalization is train-on-one / test-on-the-other.
+
+Running it needs `matplotlib` and `seaborn` (already in `requirements.txt`).
 
 ## Methodology
 
@@ -139,8 +157,8 @@ Train on hospital A, test on hospital B (and the reverse), and compare with the 
 
 - [x] Dataset downloaded and verified
 - [x] Loading and patient-level split
+- [x] Exploratory data analysis
 - [ ] Causal feature engineering
-- [ ] Exploratory data analysis
 - [ ] Baselines and model comparison
 - [ ] Patient-vs-doctor experiment
 - [ ] Cross-hospital evaluation
